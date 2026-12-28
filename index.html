@@ -1,20 +1,124 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nightwalk • Галерея</title>
-<style>
-*{box-sizing:border-box}body{background:#090f13;color:#e5f4ef;font:15px system-ui;margin:auto;max-width:1080px;padding:3vw}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}b{letter-spacing:3px;color:#89ffda}small,p,footer{color:#a4b9bd}button{background:#19282f;border:1px solid #33444d;color:inherit;padding:11px 16px;border-radius:7px;cursor:pointer;font:inherit;touch-action:none;user-select:none}button:hover,button:active,.mint{background:#89ffda;color:#071816}main{position:relative;margin:20px 0;border-radius:12px;overflow:hidden}canvas{display:block;width:100%;touch-action:none}#status,#hint{position:absolute;background:#091116cd;padding:7px 12px;border-radius:5px;pointer-events:none}#status{top:4%;left:3%}#hint{bottom:5%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center}dialog{background:#102027;color:inherit;border:1px solid #466;border-radius:14px;width:min(480px,96vw)}dialog::backdrop{background:#000b}textarea{background:#071216;color:#89ffda;width:100%;height:220px;font:17px monospace;padding:10px;white-space:pre}output{display:block;color:#ffa88f;margin:10px 0}#pad{display:none}@media(pointer:coarse),(max-width:760px){#pad{display:flex}#pad button{flex:1;padding:14px 4px}body{font-size:13px}}
-</style>
-<header><b>◩ NIGHTWALK</b><nav><button id="reset">Заново</button><button id="edit">Редактор карты</button></nav></header>
-<main><canvas width="800" height="450" id="screen"></canvas><span id="status"></span><span id="hint"></span></main>
-<nav id="pad"></nav>
-<h2>Галерея после закрытия</h2><p>Собери все янтарные ключи и доберись до зелёного выхода. Подойди к предмету, чтобы подобрать его.</p>
-<footer><span>WASD · движение　← → · поворот　Мышь или палец · тяни для обзора</span><small>01 / НОЧНАЯ СМЕНА</small></footer>
-<dialog id="editor"><h2>Редактор карты</h2><p># стена　. пол　S старт　K ключ　X выход</p><textarea id="map" spellcheck="false" wrap="off">###############
-#S....K...#...#
-#.###.###.#.#X#
-#...#...#...#.#
-###.###.#####.#
-#...#...#.....#
-#.###.#.#.###.#
-#K....#...#K..#
-###############</textarea><output id="error"></output><nav><button id="cancel">Отмена</button><button id="save">Скачать TXT</button><button class="mint" id="play">Играть</button></nav></dialog>
-<script src="engine.js"></script><script src="game.js"></script></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090e10">
+  <meta name="description" content="Nightwalk — три этажа пустой галереи, погоня в темноте и конструктор собственных лабиринтов. Играй бесплатно прямо в браузере.">
+  <title>Nightwalk — После закрытия</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23081218'/%3E%3Cpath d='M5 27V5h6l10 12V5h6v22h-6L11 15v12' fill='%23ff642f'/%3E%3C/svg%3E">
+  <script defer src="engine.js"></script>
+  <script defer src="renderer.js"></script>
+  <script defer src="editor.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <canvas id="view" aria-label="Вид от первого лица"></canvas>
+  <div id="veil"></div>
+  <header>
+    <div class="camera mono" id="camera"><i></i> CAM 01 <span>/</span> <time id="clock">23:47:00</time></div>
+    <div id="score" hidden>
+      <div id="chapter" class="mono"></div>
+      <div class="stats">
+        <svg viewBox="0 0 24 24"><circle cx="7" cy="9" r="5"/><path d="M12 9h10v5m-5-5v4"/></svg>
+        <strong id="keys"></strong><span id="timer"></span>
+      </div>
+    </div>
+    <nav>
+      <button class="icon" id="sound" aria-label="Включить звук" title="Звук · N">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="m16 10 5 5m0-5-5 5"/></svg>
+      </button>
+      <button class="icon" id="full" aria-label="На весь экран" title="На весь экран · F">
+        <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+      </button>
+      <button class="icon" id="help" aria-label="Как играть" title="Как играть">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1"/></svg>
+      </button>
+      <button class="icon" id="mapToggle" title="Карта · M" aria-label="Карта" hidden>
+        <svg viewBox="0 0 24 24"><path d="m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3Zm6-3v17m6-14v17"/></svg>
+      </button>
+      <button class="icon" id="pause" title="Пауза · Esc" aria-label="Пауза" hidden>
+        <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16M16 4v16"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main id="menu">
+    <div class="eyebrow mono">После закрытия</div>
+    <h1 aria-label="Nightwalk">
+      <svg viewBox="0 0 515 110" role="img" aria-label="Nightwalk">
+        <defs>
+          <filter id="wear" x="0%" y="0%" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency=".37 .64" numOctaves="3" seed="8" result="noise"/>
+            <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 -6 -6 0 12" result="dots"/>
+            <feComposite in="SourceGraphic" in2="dots" operator="in"/>
+          </filter>
+        </defs>
+        <g fill="currentColor" filter="url(#wear)" transform="translate(5 2) skewX(-2)">
+          <path d="M0 106V0h18l18 56V0h17v106H35L17 51v55ZM60 0h19v106H60Z"/>
+          <path d="M95 0h36l10 10v23h-19V18h-18v70h18V63h-10V46h29v50l-10 10H95l-10-10V10Z"/>
+          <path d="M147 0h19v43h17V0h19v106h-19V61h-17v45h-19ZM207 0h54v18h-17v88h-20V18h-17Z"/>
+          <path d="M264 0h19l6 71 10-71h16l10 71 6-71h19l-13 106h-22l-8-57-8 57h-22Z"/>
+          <path fill-rule="evenodd" d="M345 106 362 0h26l17 106h-20l-3-22h-15l-3 22Zm24-39h11l-5-45Z"/>
+          <path d="M408 0h19v88h24v18h-43ZM455 0h18v43l17-43h20l-21 49 22 57h-21l-13-38-4 9v29h-18Z"/>
+        </g>
+      </svg>
+    </h1>
+    <p id="brief">Найди ключи и выберись из пустой галереи.<br>Ты здесь не один.</p>
+    <div class="levelbar">
+      <button class="arrow" id="prev" aria-label="Предыдущий этаж">‹</button>
+      <div class="levelInfo"><span class="mono" id="number"></span><strong id="name"></strong></div>
+      <button class="arrow" id="next" aria-label="Следующий этаж">›</button>
+      <button id="mode" aria-pressed="true"><i></i><span>С погоней</span></button>
+    </div>
+    <div class="actions">
+      <button class="primary" id="start">Начать игру <svg viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+      <button class="secondary" id="edit"><svg viewBox="0 0 24 24"><path d="m3 21 5-1L21 7l-4-4L4 16Zm11-15 4 4M3 21h18"/></svg>Редактор</button>
+    </div>
+    <div class="mono" id="record"></div>
+  </main>
+  <footer id="footer">
+    <button id="guide"><span class="keycap">?</span> Как играть</button>
+    <a href="https://github.com/bodya2sam-ui/nightwalk" target="_blank" rel="noopener">GitHub ↗</a>
+    <span class="mono version">V 2.0</span>
+  </footer>
+  <section id="hud" hidden>
+    <canvas id="radar" aria-label="Карта этажа"></canvas>
+    <div id="dot"></div><div id="message" role="status"></div>
+    <div id="energy"><div></div></div>
+    <div id="alert" class="mono" hidden>Тебя заметили</div>
+    <div id="touch">
+      <div id="pad" aria-label="Движение"><div></div></div>
+      <button id="run">Бег</button>
+    </div>
+  </section>
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <div class="eyebrow mono" id="kicker"></div>
+    <h2 id="panelTitle"></h2>
+    <div id="details"></div>
+    <div class="stack" id="choices"></div>
+  </dialog>
+  <dialog id="workshop" aria-labelledby="editTitle">
+    <div class="row">
+      <h2 id="editTitle">Редактор карты</h2>
+      <button id="closeEditor" class="icon" aria-label="Закрыть">×</button>
+    </div>
+    <p>Выбери кисть и рисуй на сетке. S и X можно переносить.</p>
+    <div id="brushes"></div>
+    <canvas id="grid" aria-label="Редактируемая сетка уровня"></canvas>
+    <div class="row tools">
+      <button id="undo">Отменить</button><button id="clear">Новая карта</button><button id="restore">Сбросить</button>
+      <button id="load">Открыть TXT</button><input type="file" id="file" accept=".txt,text/plain" hidden>
+      <button id="save">Скачать TXT</button>
+    </div>
+    <details id="source"><summary>Текст карты</summary>
+      <textarea id="map" spellcheck="false" wrap="off" aria-label="Текст карты"></textarea>
+      <button id="apply">Применить текст</button>
+    </details>
+    <output id="notice" aria-live="polite"></output>
+    <div class="actions"><button class="primary" id="test">Играть</button><button class="secondary" id="share">Ссылка на карту</button></div>
+    <input id="copy" readonly hidden aria-label="Ссылка на карту">
+  </dialog>
+  <noscript>Для игры нужен JavaScript.</noscript>
+</body>
+</html>
