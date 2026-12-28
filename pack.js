@@ -16,7 +16,7 @@ const NightwalkPack = (() => {
     const script=(s)=>'<script>\n'+s.replace(/<\/script/gi,'<\\/script')+'\n</script>';
     let html=files['index.html'].replace(/\s*<script defer src="[^"]+"><\/script>/g,'')
       .replace('<link rel="stylesheet" href="style.css">',()=>'<style>\n'+files['style.css']+'\n</style>')
-      .replace(/<a id="studioLink".*?<\/a>/,'');
+      .replace(/<a id="studioLink".*?<\/a>/,'<span id="studioLink" hidden></span>');
     const js=assets.filter(n=>n.endsWith('.js') && (n!=='music.js'||opts.music!==false)).map(n=>script(files[n])).join('\n');
     const license='<!-- Generated with Nightwalk Studio. Runtime: Apache-2.0.\n'+files.LICENSE.replace(/--/g,'- -')+'\n-->';
     html=html.replace('</body>',()=>license+'\n'+script('window.NIGHTWALK_PACK='+metadata+';')+'\n'+js+'\n</body>');
