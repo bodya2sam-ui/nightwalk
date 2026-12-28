@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101719">
+<meta name="description" content="Free browser maze maker with first-person playtesting, optimal key routes, standalone HTML, Tiled, SVG, JSON and CSV export.">
+<title>Nightwalk Studio — Maze generator &amp; level editor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312191e'/%3E%3Cpath d='M4 26V5h23v22h-6V11H10v15zm9 0V14h5v12' fill='%23ff7340'/%3E%3C/svg%3E">
+<script defer src="engine.js"></script>
+<script defer src="maze.js"></script>
+<script defer src="pack.js"></script>
+<script defer src="studio.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1114;--panel:#131d21;--border:#2b393e;--muted:#a0b2b9;--accent:#ff7849;--mint:#83e5c7;--ink:#eff2ed}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header,main,footer{margin:auto;width:min(95%,1540px)}
+header,.row,.line,.bar,.actions,footer{display:flex;gap:10px;align-items:center}
+header{min-height:75px;border-bottom:1px solid var(--border)}
+header svg{width:32px;color:var(--accent)}
+header strong{letter-spacing:.05em;font-size:18px}
+header strong span{font-weight:400;color:var(--muted)}
+header a:first-of-type, .right{margin-left:auto}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--accent)}
+a,button{touch-action:manipulation}
+button,input,select,textarea{border-radius:7px;color:inherit;border:1px solid #38474e;background:#0b1418;padding:10px 11px;font:inherit;min-width:0}
+input:not([type=range]):not([type=checkbox]),select,textarea{width:100%}
+input,select,textarea{accent-color:var(--accent)}
+input[type=range]{width:100%;height:28px;margin:2px 0;padding:0}
+input[type=checkbox]{width:17px;height:17px;margin:0}
+button{cursor:pointer;font-weight:600;line-height:1.25;background:#202d32;transition:background .14s}
+button:hover{background:#304048;border-color:#5c777e}
+button:disabled{opacity:.45;cursor:default}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button.accent{background:var(--accent);color:#141111;border-color:var(--accent)}
+button.accent:hover{background:#ff9a72}
+button.outline{background:transparent}
+button.outline:hover{background:#263941}
+button.wide{width:100%}
+button.small{font-size:13px;padding:8px 11px}
+main{padding:25px 0 18px}
+.line{justify-content:space-between;flex-wrap:wrap;margin:0 0 20px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,2.4vw,41px);font-weight:690;letter-spacing:-.045em;line-height:1.25}
+.line p{color:var(--muted);margin-top:5px;font-size:14px}
+h2,.mono{font:600 12px/1.45 ui-monospace,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
+h2{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+h2 span,.orange{color:var(--accent)}
+.actions button{min-height:47px;padding-inline:19px;display:flex;align-items:center;justify-content:center;gap:10px}
+.actions svg{width:18px;height:18px}
+.workspace{display:grid;grid-template-columns:minmax(212px, .88fr) minmax(430px,2.35fr) minmax(226px,.96fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:19px;min-width:0}
+label,small,.help,footer,summary{color:var(--muted);font-size:13px}
+label{display:block}
+label input,label select{color:var(--ink);font-size:15px;margin-top:6px}
+label.row{margin:12px 0;cursor:pointer}
+.row>label:not(.row){flex:1;min-width:0}
+.field{margin-bottom:15px}
+.seed input{font:600 15px monospace;letter-spacing:.06em}
+.seed{gap:6px;margin-top:6px}
+.seed button{font-size:22px;padding:5px 12px}
+.bar{flex-wrap:wrap;gap:6px}
+.check{margin:14px 0}
+output{float:right;color:var(--mint);font-weight:bold}
+hr{border:0;border-top:1px solid var(--border);margin:19px 0}
+#board{padding:0;overflow:hidden}
+.board-head{padding:15px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.board-head h2{margin:0}
+.board-head button{padding:7px 10px;font-size:13px}
+.board-head button[aria-pressed=true]{background:#18362f;border-color:#438e78;color:var(--mint)}
+#brushes{padding:13px 14px}
+#brushes button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;background:transparent;font-size:13px;padding:7px 8px;color:#bed0d6;border-radius:6px}
+#brushes button[aria-pressed=true]{background:#2a393e;color:var(--ink);border-color:#667982}
+#brushes b{height:16px;width:16px;color:#101416;display:grid;place-items:center;font:700 12px monospace;border-radius:4px}
+#stage{background-color:#0b1316;background-image:radial-gradient(#253238 .85px,transparent 1px);background-size:14px 14px;display:grid;place-items:center;padding:22px 12px;min-height:325px;overflow:hidden}
+#paint{display:block;touch-action:none;cursor:crosshair;max-width:100%;box-shadow:0 0 0 1px #4d6369,0 12px 24px #0005;border-radius:4px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);padding:18px 0}
+.metrics div{padding:0 14px;border-left:1px solid var(--border)}
+.metrics div:first-child{border:none}
+.metrics strong{display:block;line-height:1.3;font-size:clamp(20px,1.7vw,28px);font-variant-numeric:tabular-nums}
+.metrics div:first-child strong{color:var(--mint)}
+.metrics small{display:block;margin-top:4px}
+#health{padding:13px 16px;color:var(--mint);background:#152b29;font-size:13px}
+#health.invalid{color:#ffa98c;background:#33221e}
+.help{margin-top:10px;line-height:1.55}
+.ready{color:var(--mint)}
+details{margin-top:16px}
+summary{cursor:pointer}
+textarea{font:13px monospace;margin:10px 0;white-space:pre;resize:vertical;min-height:142px;line-height:1.22}
+#assets{margin:12px 0 8px}
+#links{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#links button{font-size:13px}
+#links button:last-child{grid-column:1/-1}
+#status{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:93vw;width:max-content;background:#1e3338;color:#fff;padding:12px 18px;border:1px solid #62767c;box-shadow:0 10px 28px #0007;border-radius:8px;z-index:9}
+#status:empty{display:none}
+footer{padding:0 0 30px;justify-content:space-between;flex-wrap:wrap}
+dialog{max-width:min(95vw,520px);background:var(--panel);color:var(--ink);border:1px solid var(--border);border-radius:12px;padding:22px}
+dialog::backdrop{background:#03080ccb}
+dialog p{white-space:pre-line;color:#d2dcde}
+#url{margin:12px 0}
+@media(max-width:1120px){.workspace{gap:10px}.panel{padding:14px}#brushes button{padding:6px}.metrics small{font-size:12px}.line{gap:16px}}
+@media(max-width:960px){.workspace{grid-template-columns:minmax(205px,1fr) minmax(0,2.4fr)}#publish{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}#publish hr{display:none}#stage{min-height:235px}}
+@media(max-width:720px){
+  header{min-height:59px;gap:8px;font-size:13px}
+  header strong{font-size:14px}
+  header a#git{display:none}
+  header svg{width:24px}
+  main{padding-top:16px}
+  .line{margin-bottom:12px}
+  .line p{font-size:13px}
+  .workspace{display:flex;flex-direction:column}
+  .panel{width:100%}
+  #board{order:-1}
+  #publish{display:block}
+  #publish hr{display:block}
+  #brushes{padding:10px;gap:2px}
+  #brushes button{font-size:12px;flex:1;gap:4px;padding:6px}
+  .actions{width:100%;gap:8px}
+  .actions button{padding-inline:8px;font-size:14px;flex:1}
+  #stage{padding:14px 10px;min-height:175px}
+  .board-head{padding:10px;gap:6px}
+  .board-head button{font-size:12px;padding:6px}
+  .metrics{padding:12px 0}
+  .metrics div{padding:0 9px}
+  .metrics small{font-size:11px}
+  .bar{gap:5px}
+  #health{padding:10px}
+}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M1 30V2h30v28h-6V8H7v22zm10 0V12h10v18h-4V16h-2v14"/></svg>
+  <strong>NIGHTWALK <span>Studio</span></strong>
+  <a id="home" href="index.html" data-t="home">← В игру</a>
+  <a id="git" href="https://github.com/bodya2sam-ui/nightwalk" target="_blank" rel="noopener">GitHub ↗</a>
+  <button class="small outline" id="lang">EN</button>
+</header>
+<main>
+  <div class="line">
+    <div><h1 data-t="title">Мастерская лабиринтов</h1><p data-t="subtitle">Нарисуй уровень, пройди его от первого лица и скачай свою игру.</p></div>
+    <div class="actions">
+      <button id="preview"><svg viewBox="0 0 20 20" fill="#8de6c5"><path d="M4 2 18 10 4 18Z"/></svg><span data-t="play">Пройти</span></button>
+      <button id="build" class="accent"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/></svg><span data-t="build">Скачать игру</span></button>
+    </div>
+  </div>
+  <div class="workspace">
+    <aside class="panel">
+      <h2><span>01</span><b data-t="gen">Генератор</b></h2>
+      <div class="field">
+        <label for="seed" data-t="code">Код карты</label>
+        <div class="row seed"><input id="seed" maxlength="40" value="23:47" spellcheck="false"><button id="shuffle" title="Случайная карта" aria-label="Случайная карта">⚄</button></div>
+      </div>
+      <div class="row field">
+        <label><span data-t="width">Ширина</span><input id="width" type="number" value="21" min="9" max="49" step="2"></label>
+        <label><span data-t="height">Высота</span><input id="height" type="number" value="15" min="9" max="49" step="2"></label>
+      </div>
+      <label><span data-t="loops">Доп. проходы</span><output id="loopCount">18%</output><input id="loops" type="range" min="0" max="100" value="18"></label>
+      <label><span data-t="keys">Ключи</span><output id="keyCount">3</output><input id="keys" type="range" min="1" max="10" value="3"></label>
+      <label><span data-t="guards">Стражи</span><output id="guardCount">1</output><input id="guards" type="range" min="0" max="8" value="1"></label>
+      <button class="wide" id="generate" data-t="generate">Создать карту</button>
+      <p class="help" data-t="repeat">Одинаковые код и настройки дают одинаковую карту.</p>
+      <hr>
+      <div class="row"><button class="small" id="blank" data-t="blank">Пустая</button><button class="small" id="open" data-t="import">Открыть TXT</button></div>
+      <input type="file" id="file" accept=".txt,text/plain" hidden>
+      <details id="textPanel"><summary data-t="text">Изменить текст карты</summary>
+        <textarea id="ascii" wrap="off" spellcheck="false" aria-label="Map TXT"></textarea>
+        <button class="wide" id="apply" data-t="apply">Применить</button>
+      </details>
+    </aside>
+    <section class="panel" id="board">
+      <div class="board-head row">
+        <h2><span>02</span><b id="dims"></b></h2>
+        <button class="right" id="undo" title="Ctrl + Z" data-t="undo">↶ Назад</button>
+        <button id="redo" title="Ctrl + Y" data-t="redo">↷ Вперёд</button>
+        <button id="route" aria-pressed="true" data-t="route">Маршрут</button>
+      </div>
+      <div class="bar" id="brushes"></div>
+      <div id="stage"><canvas id="paint" aria-label="Maze"></canvas></div>
+      <div class="metrics">
+        <div><strong id="steps">—</strong><small id="stepLabel"></small></div>
+        <div><strong id="dead">—</strong><small data-t="dead">Тупики</small></div>
+        <div><strong id="reach">—</strong><small data-t="reach">Доступно клеток</small></div>
+      </div>
+      <div id="health" aria-live="polite"></div>
+    </section>
+    <aside class="panel" id="publish">
+      <div>
+        <h2><span>03</span><b data-t="publish">Своя игра</b></h2>
+        <label class="field"><span data-t="gameTitle">Название</span><input id="gameTitle" value="Ночная смена" maxlength="42"></label>
+        <label><span data-t="author">Автор или команда</span><input id="author" placeholder="Studio" maxlength="40" autocomplete="off"></label>
+        <label class="row"><input id="track" type="checkbox" checked><span data-t="music">Музыка · After Hours</span></label>
+        <p class="help" data-t="offline">Игра сохранится в одном HTML-файле. Открой его без интернета или загрузи на itch.io.</p>
+        <button class="wide" id="share" style="margin-top:14px" data-t="share">Поделиться картой ↗</button>
+      </div>
+      <hr>
+      <div>
+        <h2><span>04</span><b data-t="export">Экспорт данных</b></h2>
+        <div id="links">
+          <button data-kind="txt">TXT</button><button data-kind="csv">CSV</button>
+          <button data-kind="svg">SVG</button><button data-kind="json">JSON</button>
+          <button data-kind="tmj">Tiled · TMJ</button>
+        </div>
+        <p class="help" data-t="formats">SVG сохраняет видимость маршрута. CSV содержит стены, JSON — объекты и путь, Tiled — коллизии и точки появления.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer><span data-t="foot">Без регистрации · Черновик сохраняется в этом браузере</span><a href="https://github.com/bodya2sam-ui/nightwalk#engine-api" target="_blank" rel="noopener">API &amp; CLI ↗</a></footer>
+<dialog id="sharing">
+  <h2 data-t="share">Поделиться картой</h2><p class="help" data-t="privacy">В ссылке только план уровня. Название и автор в неё не входят.</p>
+  <input readonly id="url" aria-label="URL">
+  <div class="row"><button id="copy" class="accent" data-t="copy">Скопировать</button><button id="close" data-t="close">Закрыть</button></div>
+</dialog>
+<div id="status" role="status"></div>
+<noscript>Enable JavaScript to create maps.</noscript>
+</body>
+</html>
