@@ -4,7 +4,18 @@
   const $=id=>document.getElementById(id);
   const N=Nightwalk,view=$('view'),renderer=createRenderer(view);
   const radar=$('radar'),map=radar.getContext('2d'),panel=$('panel');
-  const levels=N.levels,held=new Set(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const pack=window.NIGHTWALK_PACK;
+  const levels=pack?[{name:pack.title,map:pack.map.split('\n'),hint:'Собери все ключи и найди зелёную дверь.'}]:N.levels;
+  const hasGuard=!pack || pack.map.includes('H');
+  if(pack){
+    document.title=pack.title;
+    const logo=$('wordmark');
+    logo.textContent=pack.title;logo.classList.add('personal');logo.setAttribute('aria-label',pack.title);
+    $('byline').textContent=pack.author||'Nightwalk Studio';
+    for(const id of ['prev','next','edit','studioLink'])$(id).hidden=true;
+    if(!hasGuard)$('mode').hidden=true;
+  }
+  const held=new Set(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const title={
     rows:['################','#..............#','#..............#','#..............#','################'],
     x:1.7,y:2.5,a:0,
@@ -12,7 +23,7 @@
   };
   const pad=n=>String(n).padStart(2,'0');
   const format=t=>pad(Math.floor(t/60))+':'+pad(Math.floor(t%60));
-  const key=k=>'nightwalk.v2.'+k;
+  const key=k=>'nightwalk.v2.'+(pack?pack.map+'.':'')+k;
   function read(k,fallback) {
     try{return localStorage.getItem(key(k))??fallback}catch{return fallback}
   }
@@ -21,13 +32,58 @@
   }
   let sector=Number(read('sector','0'));
   if(!Number.isInteger(sector) || !levels[sector])sector=0;
-  let chase=read('chase','1')==='1',sound=read('sound','1')==='1',mapOn=read('radar','1')==='1';
+  let chase=hasGuard && read('chase','1')==='1',sound=read('sound','1')==='1',mapOn=read('radar','1')==='1';
   let scene='menu',s,custom='',shared=false,previous=0,lastCover=-Infinity,lastMap=0;
   let noteUntil=0,bob=0,stride=0,beat=0,alertTime=0,quality=1,avg=16;
   let dragId=null,dragX=0,joyX=0,joyY=0,runTouch=false;
   let audio,master,noiseBank;
 
-  // Short synthesized sound effects only. Audio is initialized by a user gesture.
+  // Decode the embedded MP3 once after a gesture. Keep music on its own gain bus.
+  let musicBus,musicStarted=false,musicTarget=-1;
+  const slider=$('musicLevel');
+  slider.value=read('volume','35');
+  $('musicValue').textContent=slider.value+'%';
+  $('mixer').hidden=!window.NIGHTWALK_AUDIO || !window.AudioContext;
+  function mix(threat=0) {
+    if(!musicBus)return;
+    const amount=(!sound || document.hidden)?0:Number(slider.value)*.0065*
+      (scene==='paused'?.25:scene==='playing'?1-.65*threat:.72);
+    if(Math.abs(musicTarget-amount)<.002 && amount!==0 || musicTarget===amount)return;
+    musicTarget=amount;
+    musicBus.gain.setTargetAtTime(amount,audio.currentTime,amount?.25:.04);
+  }
+  async function playMusic(){
+    if(!audio || musicStarted || !window.NIGHTWALK_AUDIO || !Number(slider.value))return;
+    musicStarted=true;
+    try{
+      const bytes=Uint8Array.from(atob(window.NIGHTWALK_AUDIO),v=>v.charCodeAt(0));
+      const buffer=await audio.decodeAudioData(bytes.buffer);
+      const src=audio.createBufferSource();
+      src.buffer=buffer;src.loop=true;
+      // Avoid a discontinuity when the browser keeps MP3 encoder padding.
+      const edge=Math.floor(buffer.sampleRate*.009);
+      for(let c=0;c<buffer.numberOfChannels;c++){
+        const samples=buffer.getChannelData(c);
+        for(let i=0;i<edge;i++){
+          samples[i]*=i/edge;samples[samples.length-1-i]*=i/edge;
+        }
+      }
+      musicBus=audio.createGain();musicBus.gain.value=0;
+      src.connect(musicBus);musicBus.connect(audio.destination);src.start();
+      $('musicInfo').textContent='Фоновая музыка · 0 выключает трек';
+      mix();
+    }catch{
+      $('musicInfo').textContent='Браузер не смог воспроизвести трек';
+    }
+  }
+  slider.oninput=()=>{
+    $('musicValue').textContent=slider.value+'%';
+    write('volume',slider.value);unlock();mix();
+    if(!sound)$('musicInfo').textContent='Общий звук выключен';
+  };
+  document.addEventListener('pointerdown',e=>{if(!$('mixer').contains(e.target))$('mixer').open=false});
+  document.addEventListener('visibilitychange',()=>mix());
+  // Sound effects use a separate bus so setting the music level to zero preserves cues.
   function unlock() {
     if(!sound || !window.AudioContext)return;
     try {
@@ -39,6 +95,7 @@
         for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
       }
       if(audio.state==='suspended')audio.resume().catch(()=>{});
+      playMusic();
     }catch{sound=false;paintSound()}
   }
   function effect(freq,end,length,volume,noise=false) {
@@ -64,7 +121,8 @@
   $('sound').onclick=()=>{
     sound=!sound;write('sound',+sound);unlock();paintSound();
     if(master)master.gain.value=sound?.33:0;
-    effect(440,700,.13,.16);
+    if(musicStarted && musicBus)$('musicInfo').textContent=sound?'Фоновая музыка · 0 выключает трек':'Общий звук выключен';
+    mix();effect(440,700,.13,.16);
   };
   $('full').hidden=!document.fullscreenEnabled;
   $('full').onclick=async()=>{
@@ -96,8 +154,8 @@
     size();
   }
   function updateMenu() {
-    $('name').textContent=levels[sector].name;
-    $('number').textContent='Этаж '+pad(sector+1)+' / 03';
+    $('name').textContent=pack?'Ключи: '+pack.map.split('K').slice(1).length:levels[sector].name;
+    $('number').textContent=pack?'Nightwalk Studio':'Этаж '+pad(sector+1)+' / 03';
     $('mode').setAttribute('aria-pressed',String(chase));
     $('mode').querySelector('span').textContent=chase?'С погоней':'Без погони';
     $('brief').textContent=chase?'Найди ключи и доберись до выхода. В темноте за тобой охотится страж.':
@@ -205,6 +263,8 @@
     if(mapOn)drawMap();
   };
   addEventListener('keydown',e=>{
+    if(e.target===slider && e.code.startsWith('Arrow'))return;
+    if(e.code==='Escape' && $('mixer').open){$('mixer').open=false;return}
     if(panel.open || $('workshop').open || e.metaKey || e.ctrlKey || e.altKey)return;
     if(!e.repeat && e.code==='KeyF')$('full').click();
     if(!e.repeat && e.code==='KeyN')$('sound').click();
@@ -340,11 +400,12 @@
       avg=.96*avg+.04*Math.min(100,elapsed);
       if(avg>35 && quality>.46){quality*=.74;avg=16;size()}
     }
+    mix(scene==='playing' && alertTime>s.time?1:0);
     requestAnimationFrame(frame);
   }
 
   paintSound();mainMenu();
-  if(location.hash.startsWith('#map=')){
+  if(!pack && location.hash.startsWith('#map=')){
     try{
       if(location.hash.length>6000)throw Error();
       const source=atob(location.hash.slice(5));
