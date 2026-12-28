@@ -20,6 +20,59 @@ for(const [code,label] of Object.entries({ArrowLeft:'↶',KeyA:'←',KeyW:'↑',
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX};
 canvas.onpointermove=e=>{if(drag!==null&&!s.won){s.a+=(e.clientX-drag)*3/canvas.clientWidth;drag=e.clientX}};
 canvas.onlostpointercapture=()=>drag=null;
+// Optional navigation and local level import
+function button(parent,label,action){
+  const control=document.createElement('button');
+  control.textContent=label;control.onclick=action;
+  parent.append(control);return control;
+}
+const toolbar=document.querySelector('header nav');
+let mapVisible=true;
+const toggle=button(toolbar,'Скрыть карту',()=>{
+  mapVisible=!mapVisible;
+  toggle.textContent=mapVisible?'Скрыть карту':'Показать карту';
+});
+if(document.fullscreenEnabled){
+  const full=button(toolbar,'На весь экран',async()=>{
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    }catch{full.textContent='Недоступно'}
+  });
+  document.addEventListener('fullscreenchange',()=>{
+    full.textContent=document.fullscreenElement?'Свернуть':'На весь экран';
+  });
+}
+const picker=document.createElement('input');
+picker.type='file';picker.accept='.txt,text/plain';picker.hidden=true;
+dialog.append(picker);
+picker.onchange=async()=>{
+  const file=picker.files[0];if(!file)return;
+  try{
+    if(file.size>8192)throw Error('Файл больше 8 КБ.');
+    const text=await file.text();
+    Nightwalk.parse(text);mapBox.value=text.trim();$('error').textContent='';
+  }catch(err){$('error').textContent=err.message}
+  picker.value='';
+};
+button(dialog.querySelector('nav'),'Открыть TXT',()=>picker.click());
+const original=source;
+button(dialog.querySelector('nav'),'Исходная карта',()=>{
+  mapBox.value=original;$('error').textContent='';
+});
+function minimap(){
+  const unit=Math.min(10,156/s.w,110/s.rows.length);
+  g.save();g.translate(776-s.w*unit,24);
+  g.fillStyle='#05131bee';g.fillRect(-6,-6,s.w*unit+12,s.rows.length*unit+12);
+  const colors={'#':'#45616b',K:'#ffbd51',X:'#68ffb9'};
+  s.rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+    if(!colors[v])return;
+    g.fillStyle=colors[v];g.fillRect(x*unit,y*unit,unit,unit);
+  }));
+  g.translate(s.x*unit,s.y*unit);g.rotate(s.a);
+  g.fillStyle='#fff';g.beginPath();g.moveTo(7,0);g.lineTo(-5,5);
+  g.lineTo(-3,0);g.lineTo(-5,-5);g.fill();g.restore();
+}
 const bg=g.createLinearGradient(0,0,0,450);
 ['#304047','#080f16','#05080c','#14242b','#3c5154'].forEach((c,i)=>bg.addColorStop(i/4,c));
 const shade=g.createRadialGradient(400,225,90,400,225,470);
@@ -27,7 +80,20 @@ shade.addColorStop(0,'#0000');shade.addColorStop(1,'#010408dc');
 function draw(now){
   g.fillStyle=bg;g.fillRect(0,0,800,450);
   const c=Math.cos(s.a),b=Math.sin(s.a);
-  for(let z=20;z<230;z*=1.33){g.fillStyle='#03091266';g.fillRect(0,225+z,800,1)}
+  // Project the world grid onto the floor and ceiling.
+  g.lineWidth=1;
+  for(let axis=0;axis<2;axis++){
+    const origin=axis?s.y:s.x,forward=axis?b:c,right=axis?c:-b;
+    if(Math.abs(right)<.001)continue;
+    for(let k=Math.floor(origin)-10;k<=origin+11;k++){
+      const x=d=>400+(2*d*(k-origin)-510*forward)/right;
+      g.beginPath();
+      for(const sign of [-1,1]){
+        g.moveTo(x(20),225+sign*20);g.lineTo(x(225),225+sign*225);
+      }
+      g.strokeStyle='#02090f88';g.stroke();
+    }
+  }
   for(let x=0;x<800;x+=2){
     const camera=(x-400)/510;
     const {t,u,vertical,x:i,y:j}=Nightwalk.ray(s,c-b*camera,b+c*camera);
@@ -36,7 +102,7 @@ function draw(now){
     const light=(vertical?.72:1)*Math.max(.09,1/(1+.16*t*t))*(1-.42*camera*camera);
     const panel=(i+j)%4===0;
     function strip(y,height,color){g.fillStyle=color;g.fillRect(x,top+y*h,2,height*h+.6)}
-    g.globalAlpha=light;
+    g.globalAlpha=1;strip(0,1,'#071015');g.globalAlpha=light;
     strip(0,1,edge?'#20343b':panel?'#39616b':'#82979a');
     strip(.04,.07,'#23383d');strip(.85,.15,'#13242b');strip(.7,.035,'#174349');
     if(panel&&!edge)for(let k=0;k<6;k++)strip(.24+k*.065,.021,'#183944');
@@ -66,6 +132,7 @@ function draw(now){
     g.restore();
   }
   g.fillStyle=shade;g.fillRect(0,0,800,450);
+  if(mapVisible)minimap();
   $('status').textContent='Ключи  '+s.keys+' / '+s.total;
   const msg=s.won?'Ты выбрался!':now<flash?'Ключ подобран':Nightwalk.tile(s,s.x,s.y)==='X'?'Нужны все ключи':s.keys===s.total?'Найди выход':'';
   $('hint').textContent=msg;$('hint').hidden=!msg;
