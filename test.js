@@ -175,6 +175,8 @@ test('single HTML build escapes user metadata and inlines all runtime code',asyn
   vm.runInNewContext(scripts[0][1],scope);
   assert.equal(scope.window.NIGHTWALK_PACK.title,title);
   assert.ok(html.includes('Apache License'));
+  const ids=new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]));
+  for(const id of ['studioLink','prev','next','edit','wordmark','byline'])assert.ok(ids.has(id),id);
   assert.ok(!pack.build(files,{map:kit.generate(),music:false}).includes('window.NIGHTWALK_AUDIO = ['));
 });
 test('embedded track is complete and studio can build offline',async()=>{
