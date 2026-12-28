@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 292" role="img" aria-label="Nightwalk — After closing. Browser game and map editor.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 292" role="img" aria-label="Nightwalk — Maze generator, game and editor.">
   <defs>
     <linearGradient id="hall"><stop stop-color="#050b0f"/><stop offset=".56" stop-color="#132026"/><stop offset=".78" stop-color="#345865"/><stop offset="1" stop-color="#0b171c"/></linearGradient>
     <radialGradient id="fog"><stop stop-color="#87dfda"/><stop offset="1" stop-color="#395862" stop-opacity="0"/></radialGradient>
@@ -28,7 +28,7 @@
           <path d="M408 0h19v88h24v18h-43ZM455 0h18v43l17-43h20l-21 49 22 57h-21l-13-38-4 9v29h-18Z"/>
   </g>
   <g font-family="monospace" font-size="16" font-weight="bold" letter-spacing="4">
-    <text x="50" y="55" fill="#ff7647">AFTER CLOSING  /  02</text>
-    <text x="50" y="240" fill="#a2bec5">BROWSER GAME  +  LEVEL EDITOR</text>
+    <text x="50" y="55" fill="#ff7647">MAZE STUDIO  /  03</text>
+    <text x="50" y="240" fill="#a2bec5">GENERATE  /  PLAY  /  EXPORT</text>
   </g>
 </svg>

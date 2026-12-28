@@ -1,12 +1,72 @@
-[![Nightwalk · After Closing — browser game and level editor](banner.svg)](https://bodya2sam-ui.github.io/nightwalk/)
+[![Nightwalk Studio · Generate, play and export](banner.svg)](https://bodya2sam-ui.github.io/nightwalk/studio.html)
 
-# Nightwalk · После закрытия
+# Nightwalk Studio
 
-**[▶ Играть в браузере](https://bodya2sam-ui.github.io/nightwalk/)** · [Создать карту](#мастерская) · [Engine API](#engine-api) · [Tests](https://github.com/bodya2sam-ui/nightwalk/actions/workflows/checks.yml)
+**[Open Studio · Создать игру](https://bodya2sam-ui.github.io/nightwalk/studio.html)** &nbsp; / &nbsp; [Play the original](https://bodya2sam-ui.github.io/nightwalk/) &nbsp; / &nbsp; [CLI](#command-line) &nbsp; / &nbsp; [API](#engine-api) &nbsp; / &nbsp; [Checks](https://github.com/bodya2sam-ui/nightwalk/actions/workflows/checks.yml)
 
-Торговый центр закрыт. За металлическими шторами витрин гаснет свет, а за углом слышны шаги. Собери все золотые ключи и дойди до зелёной двери.
+Build a playable first-person maze in your browser. Draw corridors, place keys and guards, and see the shortest walk through all the keys. Download a **single offline HTML game**, a printable puzzle or collision data for your own project.
 
-Nightwalk is a first-person browser maze with three playable floors, a built-in map editor and a small, reusable JavaScript raycaster. All art and sound effects are generated locally. No downloads, build tools, accounts or external game assets required to play online.
+No account, package install or API key. Studio supports English and Russian. The first-person game uses Russian controls.
+
+## Start with a map
+
+[![Three example maps showing routes from start through the keys to the exit](examples.svg)](https://bodya2sam-ui.github.io/nightwalk/studio.html)
+
+| Template | Try this | What to look for |
+| --- | --- | --- |
+| [Foyer](https://bodya2sam-ui.github.io/nightwalk/studio.html?example=foyer) | Turn off **Route** and export an SVG puzzle. Turn it back on and export the solution. | A classroom exercise with one key and no guards. |
+| [Night Shift](https://bodya2sam-ui.github.io/nightwalk/studio.html?example=shift) | Move a key and compare the minimum steps. | A first-person level with branching paths and a guard. |
+| [Vault](https://bodya2sam-ui.github.io/nightwalk/studio.html?example=vault) | Remove a wall with right-click or the Floor brush. Try both modes. | A shortcut may also open a sightline for a guard. |
+
+The example links open separate drafts. In Studio, select **Playtest** to preview in a new tab. Give the game a title, optionally credit the creator and select **Get HTML game**. Open the downloaded `index.html` offline or upload it as an HTML project on [itch.io](https://itch.io/docs/creators/html5). If the browser blocks the preview tab, use the download.
+
+**По-русски.** Выбери шаблон в [студии](https://bodya2sam-ui.github.io/nightwalk/studio.html), измени карту кистью и нажми «Пройти». Чтобы сделать собственную игру, укажи название и нажми «Скачать игру». Для обмена только планом уровня нажми «Поделиться картой». В ссылке нет имени автора. Сохрани TXT, чтобы потом продолжить редактирование на другом устройстве.
+
+## Pick the right export
+
+| Format | What it contains |
+| --- | --- |
+| HTML | An offline first-person game with a single map, title, optional creator credit, runtime license and optional music. |
+| TXT | Editable character grid. Use it in Studio, the classic editor or the CLI. |
+| CSV | Row-major collision grid without a header. A wall is 1, every other tile is 0. |
+| JSON | Map rows, start, exit, spawns, key order, reachability, dead ends, route and step count. Tile IDs are zero-based `y * width + x`. |
+| TMJ | Open directly in [Tiled](https://www.mapeditor.org/). Each tile is 32 px. The Collisions object layer has wall rectangles. Spawns uses Player, Guard, Key and Exit points at cell centers. No external tileset. |
+| SVG | Printable vector map. The Studio route switch controls whether the answer is visible. |
+
+The **Share map** URL includes the grid in its fragment and opens the hosted game. It needs an internet connection to load the game. Anyone with the link can read the grid. Only the standalone HTML embeds everything. Drafts and record times are stored in your browser.
+
+## Command line
+
+With Node.js 20+ in the repository root, run these examples without installing packages.
+
+```sh
+# Rebuild the Night Shift template in a new directory
+node cli.js --seed 23:47 --keys 3 --guards 1 --out shift
+
+# Reuse the text map and make a music-free variant
+node cli.js --input shift/level.txt --title "My maze" --silent --out quiet
+
+# Put the entire editor and game template in a single file for an offline workshop
+node offline.js Nightwalk-Studio.html
+```
+
+Each CLI build writes `index.html`, `level.txt`, `walls.csv`, `level.tmj`, `analysis.json`, `map.svg` and `solution.svg`. Use a new output folder or explicitly pass `--force` to replace matching files. Run `node cli.js --help` for options. Generation uses odd dimensions from 9 to 49, 1–10 keys, 0–8 guards and 0–100% extra passages. Identical seeds and settings reproduce the same grid.
+
+## Reuse the algorithms
+
+```js
+const maze = require('./maze.js');
+const map = maze.generate({ seed: 'FOYER', width: 11, height: 9, keys: 1, guards: 0 });
+const report = maze.analyze(map);
+console.log(report.steps, report.exact); // 28 true
+console.log(maze.csv(map));
+```
+
+The generator carves passages with a seeded depth-first search and distributes keys using grid distance. The solver computes breadth-first distance fields between the start, keys and exit. A subset search chooses the best order for up to 10 keys. Larger imports get a bounded tree walk with `exact: false`. Distances assume four-direction movement. The solver ignores moving guards and treats a locked exit as walkable, just like the game.
+
+## Original game · После закрытия
+
+The three-floor campaign is available [here](https://bodya2sam-ui.github.io/nightwalk/). Use the music-note control to adjust **After Hours**, a 32-second original instrumental loop created with OpenAI Sound. Use the speaker control to mute everything. Music starts on interaction and ducks during a chase.
 
 ## Три этажа
 
@@ -28,7 +88,7 @@ Nightwalk is a first-person browser maze with three playable floors, a built-in 
 
 F переключает полноэкранный режим, если браузер его поддерживает. N управляет звуком. На карте белая стрелка обозначает игрока, жёлтый квадрат — ключ, зелёный — выход. Красные точки появляются во время погони.
 
-## Мастерская
+## Встроенный редактор кампании
 
 1. Выбери этаж и открой **Редактор**. Можно изменить текущую карту или начать с пустой комнаты.
 2. Проведи кистью по сетке. Перенеси старт и выход, добавь ключи, расставь стражей. «Отменить» возвращает предыдущий мазок.
@@ -59,7 +119,7 @@ The validator checks connectivity from spawn using four-way movement. It does no
 
 ## Run locally
 
-Download the repository as ZIP, extract it and open `index.html`. To test link sharing, serve the directory over HTTP:
+Download the repository as ZIP, extract it and open `index.html`. For Studio preview and HTML export, use the offline bundle above or serve the source directory over HTTP:
 
 ```sh
 git clone https://github.com/bodya2sam-ui/nightwalk.git
@@ -67,7 +127,7 @@ cd nightwalk
 python -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open [localhost:8080](http://localhost:8080). The game uses classic scripts so the offline version works without a module loader. Import or export TXT when playing offline.
+Open [Studio](http://localhost:8080/studio.html) or [the game](http://localhost:8080). The game uses classic scripts so the offline version works without a module loader. Import or export TXT when playing offline.
 
 ## Engine API
 
@@ -94,6 +154,11 @@ Run `node --test test.js` with Node.js 20 or later. No package installation is n
 
 | File | Responsibility |
 | --- | --- |
+| [maze.js](maze.js) | Generator, optimal routing, SVG, Tiled and collision export |
+| [studio.js](studio.js) | Bilingual map studio and playtesting |
+| [pack.js](pack.js) | Standalone game packaging |
+| [cli.js](cli.js) | Batch-friendly command line entry point |
+| [offline.js](offline.js) | Fully embedded standalone Studio builder |
 | [engine.js](engine.js) | Map parser, pathfinding, collision, pursuit and simulation |
 | [renderer.js](renderer.js) | Procedural textures, raycasting, floor projection and depth-clipped sprites |
 | [editor.js](editor.js) | Workshop, undo, import, export and URL sharing |
