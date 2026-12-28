@@ -1,5 +1,7 @@
 # Nightwalk
 
+**[▶ Играть в браузере · Play online](https://bodya2sam-ui.github.io/nightwalk/)**
+
 A small offline JavaScript raycasting toolkit for first-person maze games.
 The included Russian-language demo takes place in a shopping gallery after closing.
 No build step, remote assets, tracking or dependencies.
@@ -8,9 +10,12 @@ No build step, remote assets, tracking or dependencies.
 Open index.html in a modern browser. Move with WASD, turn with arrow keys or drag.
 On a touchscreen use the buttons and drag to turn. Collect all three keys and walk into the green exit.
 
+На мини-карте белая стрелка показывает направление взгляда, янтарные точки — ключи, зелёная — выход. Для игры без подсказок нажми «Скрыть карту».
+
 ## Свой уровень
 Открой «Редактор карты», вставь или измени текст и нажми «Играть».
-«Скачать TXT» сохраняет карту. Чтобы загрузить её, скопируй текст из файла в редактор.
+«Скачать TXT» сохраняет карту. Нажми «Открыть TXT», выбери файл и нажми «Играть».
+«Исходная карта» возвращает демоуровень в редактор.
 Изменения сбрасываются при перезагрузке страницы. Чтобы заменить стартовый
 уровень навсегда, измени содержимое textarea в index.html.
 
