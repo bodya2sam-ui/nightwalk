@@ -75,7 +75,7 @@ hr{border:0;border-top:1px solid var(--border);margin:19px 0}
 #brushes{padding:13px 14px}
 #brushes button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;background:transparent;font-size:13px;padding:7px 8px;color:#bed0d6;border-radius:6px}
 #brushes button[aria-pressed=true]{background:#2a393e;color:var(--ink);border-color:#667982}
-#brushes b{height:16px;width:16px;color:#101416;display:grid;place-items:center;font:700 12px monospace;border-radius:4px}
+#brushes b{flex:none;height:16px;width:16px;color:#101416;display:grid;place-items:center;font:700 12px monospace;border-radius:4px}
 #stage{background-color:#0b1316;background-image:radial-gradient(#253238 .85px,transparent 1px);background-size:14px 14px;display:grid;place-items:center;padding:22px 12px;min-height:325px;overflow:hidden}
 #paint{display:block;touch-action:none;cursor:crosshair;max-width:100%;box-shadow:0 0 0 1px #4d6369,0 12px 24px #0005;border-radius:4px}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);padding:18px 0}
@@ -117,8 +117,9 @@ dialog p{white-space:pre-line;color:#d2dcde}
   #board{order:-1}
   #publish{display:block}
   #publish hr{display:block}
-  #brushes{padding:10px;gap:2px}
-  #brushes button{font-size:12px;flex:1;gap:4px;padding:6px}
+  #brushes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:9px;gap:5px}
+  #brushes button{font-size:13px;gap:6px;min-height:40px;padding:5px 2px;background:#1a272c}
+  #brushes button[aria-pressed=true]{border-color:var(--mint);background:#203835}
   .actions{width:100%;gap:8px}
   .actions button{padding-inline:8px;font-size:14px;flex:1}
   #stage{padding:14px 10px;min-height:175px}
