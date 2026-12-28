@@ -1,0 +1,26 @@
+name: Nightwalk checks
+on:
+  push:
+    branches: [main, nightwalk-v2]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate scripts
+        run: |
+          node --version
+          for file in engine.js renderer.js editor.js game.js test.js; do
+            node --check "$file"
+          done
+      - name: Play through the maps and test the simulation
+        run: node --test test.js
