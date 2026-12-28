@@ -4,7 +4,7 @@
   const colors={'#':'#425963','.':'#0e1a20',S:'#8ad1ff',X:'#83e5bc',K:'#ffcc65',H:'#ff754e'};
   const brushes=['#','.','S','K','H','X'];
   const english={
-    home:'← Play',title:'Maze workshop',subtitle:'Draw a level, play it in first person and take the game with you.',
+    examples:'Load a template…',home:'← Play',title:'Maze workshop',subtitle:'Draw a level, play it in first person and take the game with you.',
     play:'Playtest',build:'Get HTML game',gen:'Generator',code:'Seed',width:'Width',height:'Height',
     loops:'Extra passages',keys:'Keys',guards:'Guards',generate:'Generate maze',
     repeat:'Use the same seed and settings to recreate the same maze.',
@@ -18,7 +18,16 @@
     copy:'Copy link',close:'Close'
   };
   const dictionary=[...document.querySelectorAll('[data-t]')].map(el=>[el,el.textContent]);
-  const store='nw.studio.v1';
+  const presets={
+    foyer:{seed:'FOYER',width:11,height:9,keys:1,guards:0,loops:18,gameTitle:'Foyer'},
+    shift:{seed:'23:47',width:21,height:15,keys:3,guards:1,loops:18,gameTitle:'Night Shift'},
+    vault:{seed:'NIGHT',width:25,height:17,keys:5,guards:2,loops:24,gameTitle:'Vault'}
+  };
+  const chosen=new URLSearchParams(location.search).get('example');
+  const example=Object.hasOwn(presets,chosen)?presets[chosen]:null;
+  const incoming=location.hash.startsWith('#map=');
+  // A shared example must never overwrite the visitor's personal draft.
+  const store='nw.studio.v1'+(example?'.example.'+chosen:incoming?'.shared':'');
   let preferences={};
   try{preferences=JSON.parse(localStorage.getItem(store)||'{}')||{}}catch{}
   let en=preferences.en??(!/^(ru|uk|be)/i.test(navigator.language));
@@ -220,6 +229,12 @@
   }
   $('generate').onclick=()=>generate();
   $('blank').onclick=()=>generate(true);
+  $('preset').onchange=()=>{
+    const selected=presets[$('preset').value];
+    if(!selected)return;
+    for(const [k,v] of Object.entries(selected))if(k!=='gameTitle')$(k).value=v;
+    count();generate();$('preset').value='';
+  };
   $('shuffle').onclick=()=>{
     $('seed').value=Math.random().toString(36).slice(2,9).toUpperCase();generate();
   };
@@ -288,9 +303,10 @@
   $('track').checked=preferences.music!==false;
   if(en && !preferences.config)$('gameTitle').value='Night Shift';
   if(window.NIGHTWALK_SOURCES)$('home').href='https://bodya2sam-ui.github.io/nightwalk/';
+  if(example)for(const [k,v] of Object.entries(example))$(k).value=v;
   try{
     const hash=location.hash;
-    const source=hash.startsWith('#map=') && hash.length<6000?atob(hash.slice(5)):preferences.map;
+    const source=hash.startsWith('#map=') && hash.length<6000?atob(hash.slice(5)):(example?null:preferences.map);
     cells=Nightwalk.parse(source||MazeKit.generate(values())).rows;
   }catch{cells=MazeKit.generate().split('\n')}
   count();translate();
