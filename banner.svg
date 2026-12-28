@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 292" role="img" aria-label="Nightwalk — After closing. Browser game and map editor.">
+  <defs>
+    <linearGradient id="hall"><stop stop-color="#050b0f"/><stop offset=".56" stop-color="#132026"/><stop offset=".78" stop-color="#345865"/><stop offset="1" stop-color="#0b171c"/></linearGradient>
+    <radialGradient id="fog"><stop stop-color="#87dfda"/><stop offset="1" stop-color="#395862" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#hall)" d="M0 0h1120v292H0z"/>
+  <g fill="none" stroke="#2c4b55" stroke-width="2">
+    <path d="M532 0 873 155 1120 0 M615 0 873 155 1062 0 M695 0 873 155 998 0 M751 0 873 155 947 0"/>
+    <path d="M552 292 873 155 1120 292 M676 292 873 155 1055 292 M781 292 873 155 962 292"/>
+    <path d="M727 230h299M630 264h462M800 195h150M764 48h217M806 86h140"/>
+  </g>
+  <circle cx="872" cy="155" r="170" fill="url(#fog)"/>
+  <g fill="#071218">
+    <path d="M590 0 799 109V196L590 292Z M1120 0 939 108V195L1120 292Z"/>
+    <path d="M835 252 851 225 854 193 839 185 848 143 831 178 822 182 841 125 861 111Q843 71 870 71Q895 71 880 110L902 124 921 187 913 179 895 148 900 190 889 193 899 237 910 249 890 247 873 188 859 242Z"/>
+  </g>
+  <g stroke="#3c646c" stroke-width="3">
+    <path d="M623 30V271 M681 54V250 M737 79V223 M778 104V204 M1088 35V270 M1025 66V236 M975 95V211"/>
+  </g>
+  <path fill="#ff6e39" d="M590 37 799 121V125L590 53Z M1120 48 939 124V119L1120 32Z M862 90h6v2h-6zM874 90h6v2h-6z"/>
+  <path fill="#deffff" d="M804 10h137l-19 25H822Z M837 54h74l-9 12h-56z"/>
+  <g fill="#f6f2e8" transform="translate(50 84) skewX(-2)">
+    <path d="M0 106V0h18l18 56V0h17v106H35L17 51v55ZM60 0h19v106H60Z"/>
+          <path d="M95 0h36l10 10v23h-19V18h-18v70h18V63h-10V46h29v50l-10 10H95l-10-10V10Z"/>
+          <path d="M147 0h19v43h17V0h19v106h-19V61h-17v45h-19ZM207 0h54v18h-17v88h-20V18h-17Z"/>
+          <path d="M264 0h19l6 71 10-71h16l10 71 6-71h19l-13 106h-22l-8-57-8 57h-22Z"/>
+          <path fill-rule="evenodd" d="M345 106 362 0h26l17 106h-20l-3-22h-15l-3 22Zm24-39h11l-5-45Z"/>
+          <path d="M408 0h19v88h24v18h-43ZM455 0h18v43l17-43h20l-21 49 22 57h-21l-13-38-4 9v29h-18Z"/>
+  </g>
+  <g font-family="monospace" font-size="16" font-weight="bold" letter-spacing="4">
+    <text x="50" y="55" fill="#ff7647">AFTER CLOSING  /  02</text>
+    <text x="50" y="240" fill="#a2bec5">BROWSER GAME  +  LEVEL EDITOR</text>
+  </g>
+</svg>
