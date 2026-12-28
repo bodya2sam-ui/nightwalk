@@ -151,6 +151,12 @@ dialog p{white-space:pre-line;color:#d2dcde}
   <div class="workspace">
     <aside class="panel">
       <h2><span>01</span><b data-t="gen">Генератор</b></h2>
+      <select id="preset" class="field" aria-label="Шаблоны / Templates">
+        <option value="" data-t="examples">Выбрать шаблон…</option>
+        <option value="foyer">Foyer · 11 × 9</option>
+        <option value="shift">Night Shift · 21 × 15</option>
+        <option value="vault">Vault · 25 × 17</option>
+      </select>
       <div class="field">
         <label for="seed" data-t="code">Код карты</label>
         <div class="row seed"><input id="seed" maxlength="40" value="23:47" spellcheck="false"><button id="shuffle" title="Случайная карта" aria-label="Случайная карта">⚄</button></div>
